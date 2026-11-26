@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import List, Optional
-import numpy as np
+import math
 from datetime import datetime, timezone
 from app.db.base import get_db
 from app.models.anomaly import Anomaly, AnomalySeverity, AnomalyStatus
@@ -47,21 +47,37 @@ def analyze_anomaly(
     current_user: User = Depends(get_current_user),
 ):
     try:
-        from sklearn.ensemble import IsolationForest
-        values = np.array(request.values).reshape(-1, 1)
-        if len(values) < 5:
+        if len(request.values) < 5:
             return {"anomaly_detected": False, "message": "Not enough data points (need at least 5)"}
-        model = IsolationForest(contamination=0.1, random_state=42)
-        model.fit(values)
-        scores = model.score_samples(values)
-        latest_score = float(scores[-1])
-        is_anomaly = model.predict(values[-1].reshape(1, -1))[0] == -1
+
+        method = "isolation_forest"
+        try:
+            import numpy as np
+            from sklearn.ensemble import IsolationForest
+
+            values = np.array(request.values).reshape(-1, 1)
+            model = IsolationForest(contamination=0.1, random_state=42)
+            model.fit(values)
+            scores = model.score_samples(values)
+            latest_score = float(scores[-1])
+            is_anomaly = bool(model.predict(values[-1].reshape(1, -1))[0] == -1)
+        except ImportError:
+            method = "z_score_statistical"
+            baseline = request.values[:-1]
+            mean = sum(baseline) / len(baseline)
+            variance = sum((x - mean) ** 2 for x in baseline) / max(1, len(baseline))
+            std = math.sqrt(variance) or 1.0
+            z = abs(request.values[-1] - mean) / std
+            is_anomaly = z > 2.5
+            latest_score = round(-min(0.5, z / 10.0), 4)
+
         result = {
-            "anomaly_detected": bool(is_anomaly),
+            "anomaly_detected": is_anomaly,
             "anomaly_score": round(latest_score, 4),
             "severity": _severity_from_score(latest_score).value if is_anomaly else None,
             "metric_name": request.metric_name,
             "latest_value": request.values[-1],
+            "method": method,
         }
         if is_anomaly:
             anomaly = Anomaly(
@@ -70,7 +86,7 @@ def analyze_anomaly(
                 metric_value=request.values[-1],
                 anomaly_score=latest_score,
                 severity=_severity_from_score(latest_score),
-                detection_method="isolation_forest",
+                detection_method=method,
                 description=f"Anomaly detected in {request.metric_name} with score {latest_score:.4f}",
                 recommendation=f"Investigate {request.metric_name} on device {request.device_id}. Check recent configuration changes.",
             )
