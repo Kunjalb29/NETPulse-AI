@@ -15,7 +15,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const isLoginReq = err.config?.url?.includes('/auth/login')
+    if (err.response?.status === 401 && !isLoginReq) {
       useAuthStore.getState().logout()
       window.location.href = '/login'
     }
@@ -24,8 +25,19 @@ api.interceptors.response.use(
 )
 
 // Auth
-export const login = (email: string, password: string) =>
-  api.post('/auth/login', { email, password }).then((r) => r.data)
+export const login = async (email: string, password: string) => {
+  const r = await api.post('/auth/login', { email, password })
+  if (typeof r.data === 'string' || !r.data?.access_token) {
+    throw {
+      response: {
+        data: {
+          detail: 'Backend API not reachable. Set VITE_API_URL in Vercel to your FastAPI backend URL.',
+        },
+      },
+    }
+  }
+  return r.data
+}
 export const register = (data: object) =>
   api.post('/auth/register', data).then((r) => r.data)
 export const getMe = () => api.get('/auth/me').then((r) => r.data)

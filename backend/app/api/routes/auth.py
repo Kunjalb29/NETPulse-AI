@@ -35,6 +35,12 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login(credentials: LoginRequest, db: Session = Depends(get_db)):
+    from app.core.config import settings
+    from app.db.init_db import seed_demo_data
+
+    if settings.DEMO_MODE and db.query(User).count() == 0:
+        seed_demo_data(db)
+
     user = db.query(User).filter(User.email == credentials.email).first()
     if not user or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
