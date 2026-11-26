@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 98%;
+    --foreground: 220 15% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 15%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 15% 15%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 8% 50%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 90%;
+    --input: 220 13% 90%;
+    --ring: 217 91% 60%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { @apply bg-transparent; }
+::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
+::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground; }
+
+/* Sidebar */
+.sidebar-nav-item {
+  @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+    text-sidebar-foreground hover:bg-sidebar-hover transition-all duration-150 cursor-pointer;
+}
+.sidebar-nav-item.active {
+  @apply bg-sidebar-active text-netblue-400;
+}
+
+/* Card hover */
+.stat-card {
+  @apply bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-shadow;
+}
+
+/* Status badge */
+.status-online { @apply text-emerald-600 bg-emerald-50 border-emerald-200; }
+.status-offline { @apply text-red-600 bg-red-50 border-red-200; }
+.status-degraded { @apply text-amber-600 bg-amber-50 border-amber-200; }
+.status-maintenance { @apply text-blue-600 bg-blue-50 border-blue-200; }
+.status-unknown { @apply text-gray-600 bg-gray-50 border-gray-200; }
+
+/* Severity */
+.severity-critical { @apply text-red-700 bg-red-50 border-red-200; }
+.severity-high { @apply text-orange-700 bg-orange-50 border-orange-200; }
+.severity-medium { @apply text-amber-700 bg-amber-50 border-amber-200; }
+.severity-low { @apply text-blue-700 bg-blue-50 border-blue-200; }
