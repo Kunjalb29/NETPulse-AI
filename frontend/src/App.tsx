@@ -14,8 +14,6 @@ import { DataCollectionPage } from '@/pages/collection/DataCollectionPage'
 import { SettingsPage } from '@/pages/settings/SettingsPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { token } = useAuthStore()
-  if (!token) return <Navigate to="/login" replace />
   return <>{children}</>
 }
 

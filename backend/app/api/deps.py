@@ -1,4 +1,4 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app.db.base import get_db
@@ -12,14 +12,23 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db),
 ) -> User:
-    if not credentials:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    payload = decode_token(credentials.credentials)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    user = db.query(User).filter(User.id == int(payload["sub"])).first()
-    if not user or not user.is_active:
-        raise HTTPException(status_code=401, detail="User not found or inactive")
+    if credentials:
+        payload = decode_token(credentials.credentials)
+        if payload:
+            user = db.query(User).filter(User.id == int(payload["sub"])).first()
+            if user and user.is_active:
+                return user
+
+    # Direct dashboard access without login: fall back to demo admin user
+    user = db.query(User).filter(User.email == "admin@netpulse.ai").first()
+    if not user:
+        from app.db.init_db import seed_demo_data
+        seed_demo_data(db)
+        user = db.query(User).filter(User.email == "admin@netpulse.ai").first()
+    if not user:
+        user = db.query(User).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="No user available")
     return user
 
 

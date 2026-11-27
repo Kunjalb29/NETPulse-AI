@@ -16,11 +16,19 @@ interface AuthState {
   logout: () => void
 }
 
+const DEFAULT_DEMO_USER: User = {
+  id: 1,
+  email: 'admin@netpulse.ai',
+  username: 'admin',
+  full_name: 'Admin User',
+  role: { name: 'admin' },
+}
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      token: null,
-      user: null,
+      token: 'demo-session',
+      user: DEFAULT_DEMO_USER,
       setAuth: (token, user) => set({ token, user }),
       logout: () => set({ token: null, user: null }),
     }),
